@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}数据总览 · 学生成绩预警系统{% endblock %}
+{% block heading %}数据总览{% endblock %}
+{% block content %}
+<div class="dashboard-page">
+
+<div class="grid grid-4" style="margin-bottom:18px">
+  <a class="stat stat-link stat-students" href="{{ url_for('students') }}" aria-label="查看学生信息">
+    <div class="label">学生总数</div>
+    <div class="value">{{ stats.students }}</div>
+    <div class="hint">2024 级 · 大数据技术 · 3 个班</div>
+  </a>
+  <a class="stat stat-link stat-records" href="{{ url_for('students') }}" aria-label="查看课程成绩记录">
+    <div class="label">课程成绩记录</div>
+    <div class="value">{{ stats.records }}</div>
+    <div class="hint">不及格率 {{ stats.fail_rate | pct }}</div>
+  </a>
+  <a class="stat stat-link stat-warn high" href="{{ url_for('warnings') }}" aria-label="查看预警学生">
+    <div class="label">预警学生</div>
+    <div class="value">{{ stats.warned }}</div>
+    <div class="hint">高风险 {{ stats.high }} · 中风险 {{ stats.mid }}</div>
+  </a>
+  <a class="stat stat-link stat-pending mid" href="{{ url_for('warnings', status='待处理') }}" aria-label="查看待处理预警">
+    <div class="label">待处理预警</div>
+    <div class="value">{{ stats.pending }}</div>
+    <div class="hint">预计挂科 {{ '%.0f' | format(stats.expected_fail) }} 门次</div>
+  </a>
+</div>
+
+<div class="grid dashboard-charts">
+  <div class="card">
+    <h3>学生风险等级分布 <span class="sub">按学生级预警概率分级</span></h3>
+    <div class="donut-wrap">
+      {% if donut %}{{ donut | safe }}{% else %}<div class="empty">暂无数据</div>{% endif %}
+    </div>
+    {% set risk_cls = {'高风险': 'risk-high', '中风险': 'risk-mid', '低风险': 'risk-low', '正常': 'risk-ok'} %}
+    <div class="risk-legend">
+      {% for lv in LEVELS %}
+      <a class="item {{ risk_cls[lv] }}"
+         href="{% if lv in ['高风险', '中风险'] %}{{ url_for('warnings', level=lv) }}{% else %}{{ url_for('students', level=lv) }}{% endif %}"
+         aria-label="查看{{ lv }}学生">
+        <span><i style="background:{{ LEVEL_COLOR[lv] }}"></i>{{ lv }}</span>
+        <span><strong>{{ level_counts[lv] }}</strong> 人 · {{ (level_counts[lv] / stats.students * 100) | round(1) }}%</span>
+      </a>
+      {% endfor %}
+    </div>
+    <p class="risk-note">高风险 {{ stats.high }} 人优先干预，低风险 {{ level_counts['低风险'] }} 人纳入观察名单。</p>
+  </div>
+
+  <div class="card">
+    <h3>各课程不及格率 <span class="sub">课程级，单位 %</span></h3>
+    <div class="bar-wrap">
+      {% if bar %}{{ bar | safe }}{% else %}<div class="empty">暂无数据</div>{% endif %}
+    </div>
+    {% set top_course = course_stats[0] %}
+    {% set low_course = course_stats[-1] %}
+    <p class="chart-note">{{ top_course.name }} {{ '%.1f' | format(top_course.fail_rate * 100) }}%，比 {{ low_course.name }} {{ '%.1f' | format(low_course.fail_rate * 100) }}% 高 {{ '%.1f' | format((top_course.fail_rate - low_course.fail_rate) * 100) }} 个百分点；课程难度差异主要集中在校内数学类课程。</p>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>课程难度明细</h3>
+    <table class="data">
+      <thead>
+        <tr><th>课程</th><th class="num">记录数</th><th class="num">实际不及格率</th><th class="num">平均预测风险</th></tr>
+      </thead>
+      <tbody>
+        {% for c in course_stats %}
+        {% set sev = 'high' if c.fail_rate >= 0.12 else 'mid' if c.fail_rate >= 0.10 else 'low' %}
+        <tr class="course-row course-{{ sev }}">
+          <td><span class="course-mark"></span>{{ c.name }}</td>
+          <td class="num">{{ c.records }}</td>
+          <td class="num">{{ c.fail_rate | pct }}</td>
+          <td class="num">{{ c.avg_prob | pct }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if metrics and metrics.student_level %}
+    <p style="color:#6b7280;font-size:12.5px;margin:12px 0 0">
+      学生级聚合 AUC {{ '%.4f' | format(metrics.student_level.auc) }}，
+      按容量 {{ (metrics.student_level.capacity * 100) | round(0) | int }}% 取前
+      {{ metrics.student_level.top_k }} 名，精确率
+      {{ '%.2f' | format(metrics.student_level.top_precision) }}、召回率
+      {{ '%.2f' | format(metrics.student_level.top_recall) }}。
+    </p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3>高风险学生 Top 10</h3>
+    <table class="data">
+      <thead>
+        <tr><th>学号</th><th>姓名</th><th>班级</th><th class="num">挂科风险</th><th>等级</th></tr>
+      </thead>
+      <tbody>
+        {% set row_cls = {'高风险': 'high', '中风险': 'mid', '低风险': 'low', '正常': 'ok'} %}
+        {% for s in top_students %}
+        <tr class="risk-row risk-row-{{ row_cls.get(s.risk_level, 'ok') }}">
+          <td class="mono"><a class="student-link" href="{{ url_for('student_detail', sid=s.student_id) }}">{{ s.student_id }}</a></td>
+          <td>{{ s.name }}</td>
+          <td>{{ s.class_name }}</td>
+          <td class="num">{{ s.risk_prob | pct }}</td>
+          <td><span class="badge {{ LEVEL_BADGE.get(s.risk_level, 'badge-gray') }}">{{ s.risk_level }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid grid-2 dashboard-extra">
+  <div class="card">
+    <h3>班级风险概览 <span class="sub">预警人数前 10 个班</span></h3>
+    <table class="data">
+      <thead>
+        <tr><th>班级</th><th class="num">学生</th><th class="num">预警</th><th class="num">高风险</th><th class="num">平均风险</th></tr>
+      </thead>
+      <tbody>
+        {% for c in class_stats %}
+        <tr class="class-row {{ 'class-row-high' if c.high else 'class-row-ok' }}">
+          <td><a class="class-link" href="{{ url_for('students') }}?class={{ c.name | urlencode }}">{{ c.name }}</a></td>
+          <td class="num">{{ c.total }}</td>
+          <td class="num">{{ c.warned }}</td>
+          <td class="num">{{ c.high }}</td>
+          <td class="num">{{ c.avg_prob | pct }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="class-more">按预警人数取前 10 个班，其余 {{ class_total - 10 }} 个班可在<a href="{{ url_for('students') }}">学生信息</a>中筛选查看。</p>
+  </div>
+
+  <div class="card">
+    <h3>模型与预警口径 <span class="sub">当前模型：{{ metrics.best_name or '逻辑回归' }}</span></h3>
+    <div class="metric-grid">
+      <div class="metric"><span>课程级 AUC</span><strong>{{ '%.4f' | format(metrics.algorithms[0].auc) }}</strong></div>
+      <div class="metric"><span>学生级 AUC</span><strong>{{ '%.4f' | format(metrics.student_level.auc) }}</strong></div>
+      <div class="metric"><span>前 {{ metrics.student_level.top_k }} 名命中率</span><strong>{{ (metrics.student_level.top_precision * 100) | round(1) }}%</strong></div>
+      <div class="metric"><span>预警容量</span><strong>{{ (metrics.student_level.capacity * 100) | round(1) }}%</strong></div>
+    </div>
+    <p class="model-note">按学生级风险概率取前 {{ metrics.student_level.top_k }} 名，高/中风险共 {{ stats.warned }} 人进入预警名单；低风险 {{ level_counts['低风险'] }} 人纳入观察名单，不占预警名额。</p>
+    <p class="model-note">课程级模型用于定位薄弱课程，学生级结果由六门课概率聚合得到；两级口径分开看，避免把课程风险和个体风险混在一起。</p>
+  </div>
+</div>
+</div>
+{% endblock %}

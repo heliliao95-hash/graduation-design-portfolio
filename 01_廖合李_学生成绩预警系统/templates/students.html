@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}学生信息 · 学生成绩预警系统{% endblock %}
+{% block heading %}学生信息{% endblock %}
+{% block content %}
+
+<div class="card">
+  <form class="filters" method="get">
+    <div class="field">
+      <label>学号 / 姓名</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="输入学号或姓名">
+    </div>
+    <div class="field">
+      <label>班级</label>
+      <select name="class">
+        <option value="">全部班级</option>
+        {% for c in classes %}
+        <option value="{{ c }}" {{ 'selected' if c == klass }}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label>风险等级</label>
+      <select name="level">
+        <option value="">全部等级</option>
+        {% for lv in LEVELS %}
+        <option value="{{ lv }}" {{ 'selected' if lv == level }}>{{ lv }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn" type="submit">查询</button>
+    <a class="btn btn-ghost" href="{{ url_for('students') }}">重置</a>
+  </form>
+
+  <p style="color:#6b7280;font-size:12.5px;margin:0 0 10px">共 {{ total }} 名学生，按挂科风险从高到低排列</p>
+
+  <table class="data">
+    <thead>
+      <tr>
+        <th>学号</th><th>姓名</th><th>班级</th>
+        <th class="num">课程数</th><th class="num">平均分</th>
+        <th class="num">已挂科</th><th class="num">预计挂科</th>
+        <th class="num">挂科风险</th><th>等级</th><th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="mono">{{ r.student_id }}</td>
+        <td>{{ r.name }}</td>
+        <td>{{ r.class_name }}</td>
+        <td class="num">{{ r.course_count }}</td>
+        <td class="num">{{ '%.1f' | format(r.avg_score) if r.avg_score is not none }}</td>
+        <td class="num">{{ r.fail_count }}</td>
+        <td class="num">{{ '%.2f' | format(r.expect_fail) if r.expect_fail is not none }}</td>
+        <td class="num">{{ r.risk_prob | pct }}</td>
+        <td><span class="badge {{ LEVEL_BADGE.get(r.risk_level, 'badge-gray') }}">{{ r.risk_level }}</span></td>
+        <td><a class="btn btn-ghost btn-sm" href="{{ url_for('student_detail', sid=r.student_id) }}">画像</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="10"><div class="empty">没有符合条件的学生</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if pages > 1 %}
+  <div class="pagination">
+    <span>第 {{ page }} / {{ pages }} 页</span>
+    {% if page > 1 %}
+    <a href="{{ url_for('students', q=q, class=klass, level=level, page=page-1) }}">上一页</a>
+    {% endif %}
+    {% if page < pages %}
+    <a href="{{ url_for('students', q=q, class=klass, level=level, page=page+1) }}">下一页</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block heading %}行为关联{% endblock %}
+{% block sub %}{{ subtitle }} · 出勤、作业、在线学习与成绩之间的关系{% endblock %}
+
+{% block content %}
+<div class="grid g2">
+  <div class="card">
+    <h3>出勤次数与总评成绩</h3>
+    <div class="desc">每个点是一条课程记录，红色虚线为线性趋势（随机抽取 900 条以内显示）</div>
+    {{ sc_att | safe }}
+  </div>
+  <div class="card">
+    <h3>作业提交次数与总评成绩</h3>
+    <div class="desc">作业次数取值少，点会重叠，趋势线更能说明问题</div>
+    {{ sc_hw | safe }}
+  </div>
+</div>
+
+<div class="grid g2" style="margin-top:16px">
+  <div class="card">
+    <h3>各行为指标与总评的相关系数</h3>
+    <div class="desc">绝对值越大关系越强；缺勤次数是负相关，其余为正相关</div>
+    {{ corr_bar | safe }}
+  </div>
+  <div class="card">
+    <h3>及格组与不及格组的行为均值</h3>
+    <div class="desc">在线时长按 1/10 折算，便于和其他指标放在同一根轴上</div>
+    {{ cmp_bar | safe }}
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <h3>行为指标对照表</h3>
+  <div class="desc">及格 {{ n_pass }} 条记录，不及格 {{ n_fail }} 条记录</div>
+  <table>
+    <thead>
+      <tr><th>指标</th><th class="num">及格组均值</th><th class="num">不及格组均值</th>
+        <th class="num">差值</th><th class="num">相关系数</th></tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r['指标'] }}</td>
+        <td class="num">{{ r['及格组'] }}</td>
+        <td class="num">{{ r['不及格组'] }}</td>
+        <td class="num">{{ r['差值'] }}</td>
+        <td class="num">{{ r['相关系数'] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="note">
+  相关系数只说明"同向变化"，不等于因果。这里要表达的是：行为数据确实携带了成绩信息，
+  所以拿它做预警在数据层面是站得住的；但具体某个学生为什么成绩下滑，还要结合课程难度和个体情况判断。
+</div>
+{% endblock %}

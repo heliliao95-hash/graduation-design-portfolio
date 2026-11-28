@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}学生成绩预警系统 · 可视化{% endblock %}</title>
+  <meta name="theme-color" content="#0f1d30">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261117-2">
+</head>
+<body class="page-{{ active }}">
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">V</span>
+    <div>
+      <div class="t1">学生成绩预警系统</div>
+      <div class="t2">可视化子系统 · 基于机器学习</div>
+    </div>
+  </div>
+  <nav>
+    <a href="/" class="{{ 'on' if active == 'overview' }}">可视化总览</a>
+    <a href="/scores" class="{{ 'on' if active == 'scores' }}">成绩分布</a>
+    <a href="/behavior" class="{{ 'on' if active == 'behavior' }}">行为关联</a>
+    <a href="/risk" class="{{ 'on' if active == 'risk' }}">风险构成</a>
+    {% if user and user.role == '管理员' %}
+    <a href="/compare" class="{{ 'on' if active == 'compare' }}">学生对比</a>
+    {% endif %}
+  </nav>
+  <div class="who">
+    {% if user %}{{ user.name }}（{{ user.role }}）· <a href="{{ url_for('logout') }}">退出</a>{% endif %}
+  </div>
+</header>
+
+<main>
+  <div class="pagehead">
+    <h1>{% block heading %}{% endblock %}</h1>
+    <div class="sub">{% block sub %}{{ subtitle }}{% endblock %}</div>
+    {% block filters %}
+    <form class="filters" method="get">
+      <label>班级</label>
+      <select name="class" onchange="this.form.submit()">
+        <option value="">全部班级</option>
+        {% for c in classes %}
+        <option value="{{ c }}" {{ 'selected' if cls == c }}>{{ c }}</option>
+        {% endfor %}
+      </select>
+      <label>学期</label>
+      <select name="term" onchange="this.form.submit()">
+        <option value="">全部学期</option>
+        <option value="2025-2026-1" {{ 'selected' if term == '2025-2026-1' }}>第一学期</option>
+        <option value="2025-2026-2" {{ 'selected' if term == '2025-2026-2' }}>第二学期</option>
+        <option value="2026-2027-1" {{ 'selected' if term == '2026-2027-1' }}>第三学期</option>
+      </select>
+      {% if cls or term %}<a class="reset" href="{{ request.path }}">清除筛选</a>{% endif %}
+    </form>
+    {% endblock %}
+  </div>
+
+  {% block content %}{% endblock %}
+
+  <footer>
+    数据来源：采集清洗子系统输出的成绩与行为数据（607 名学生 / 3642 条课程记录），
+    风险结果由分析子系统的预警模型给出。
+  </footer>
+</main>
+</body>
+</html>

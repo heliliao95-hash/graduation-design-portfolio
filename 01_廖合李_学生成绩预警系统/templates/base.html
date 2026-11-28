@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}学生成绩预警系统{% endblock %}</title>
+  <meta name="theme-color" content="#0f1d30">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261117-2">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">W</span>
+      <div class="brand-text">
+        <h1>学业预警系统</h1>
+        <p>基于机器学习 · 分析端</p>
+      </div>
+    </div>
+    <nav class="nav">
+      {% if user and user.role == '管理员' %}
+      <div class="group">数据</div>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' }}">数据总览</a>
+      <a href="{{ url_for('students') }}" class="{{ 'active' if request.endpoint in ['students', 'student_detail'] }}">学生信息</a>
+      <a href="{{ url_for('import_data') }}" class="{{ 'active' if request.endpoint == 'import_data' }}">数据导入</a>
+      <div class="group">预警</div>
+      <a href="{{ url_for('warnings') }}" class="{{ 'active' if request.endpoint == 'warnings' }}">预警管理</a>
+      <a href="{{ url_for('train') }}" class="{{ 'active' if request.endpoint == 'train' }}">模型训练</a>
+      {% else %}
+      <div class="group">我的</div>
+      <a href="{{ url_for('student_detail', sid=user.sid) }}" class="{{ 'active' if request.endpoint == 'student_detail' }}">我的学业档案</a>
+      {% endif %}
+    </nav>
+    <div class="sidebar-foot">607 名学生 · 6 门课程 · 3642 条记录</div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <h2>{% block heading %}{% endblock %}</h2>
+      <div class="user">
+        {% if user %}<strong>{{ user.name }}</strong>（{{ user.role }}）
+        &nbsp;·&nbsp;<a href="{{ url_for('logout') }}">退出</a>{% endif %}
+      </div>
+    </div>
+    <div class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+</body>
+</html>

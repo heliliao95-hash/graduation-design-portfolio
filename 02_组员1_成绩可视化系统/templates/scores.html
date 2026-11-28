@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block heading %}成绩分布{% endblock %}
+{% block sub %}{{ subtitle }} · 课程之间的难度差异与班级之间的通过率差异{% endblock %}
+
+{% block content %}
+<div class="grid">
+  <div class="card">
+    <h3>六门课程成绩箱线图（按平均分升序）</h3>
+    <div class="desc">排在前面的课程平均分低、离群值多，是需要重点关注的课程</div>
+    {{ box | safe }}
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>总评成绩直方图</h3>
+      <div class="desc">20 个区间，可以直观看出成绩集中在哪个分段</div>
+      {{ hist | safe }}
+    </div>
+    <div class="card">
+      <h3>班级 × 课程通过率热力图</h3>
+      <div class="desc">颜色越红通过率越低，用来定位"哪个班的哪门课"最薄弱</div>
+      {{ heat | safe }}
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>课程统计明细</h3>
+    <div class="desc">平均分、标准差与通过率，可作为教学检查的参考数据</div>
+    <table>
+      <thead>
+        <tr><th>课程</th><th class="num">选课人次</th><th class="num">平均分</th>
+          <th class="num">标准差</th><th class="num">最高</th><th class="num">最低</th>
+          <th class="num">通过率</th></tr>
+      </thead>
+      <tbody>
+        {% for r in stats %}
+        <tr>
+          <td>{{ r['课程'] }}</td>
+          <td class="num">{{ r['选课人次'] }}</td>
+          <td class="num">{{ r['平均分'] }}</td>
+          <td class="num">{{ r['标准差'] }}</td>
+          <td class="num">{{ r['最高'] }}</td>
+          <td class="num">{{ r['最低'] }}</td>
+          <td class="num"><strong>{{ r['通过率'] }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

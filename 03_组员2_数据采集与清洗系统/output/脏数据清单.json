@@ -1,0 +1,16 @@
+{
+  "scores_重复行": 60,
+  "students_姓名空格": 30,
+  "students_性别混用": 40,
+  "scores_课程名不统一": 40,
+  "scores_平时成绩缺失": 50,
+  "scores_期末成绩缺失": 40,
+  "scores_总评越界": 45,
+  "scores_总评不一致": 40,
+  "scores_学号空格": 20,
+  "scores_时间格式混乱": 200,
+  "behavior_时长文本": 30,
+  "behavior_时长负数": 20,
+  "behavior_作业提交缺失": 25,
+  "behavior_缺勤越界": 15
+}

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1d30">
+  <title>登录 · 学生成绩预警系统</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261117-2">
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-stage">
+    <section class="login-copy">
+      <div>
+        <div class="login-eyebrow">VISUAL ANALYTICS</div>
+        <h2>把数据<br>讲成一眼能懂的故事</h2>
+        <p class="lead">
+          从成绩分布、行为关联到风险构成，用更直观的图表回答
+          “谁需要关注、为什么、先从哪里开始”。
+        </p>
+      </div>
+      <div class="login-metrics">
+        <div><strong>607</strong><span>学生</span></div>
+        <div><strong>6</strong><span>课程</span></div>
+        <div><strong>3</strong><span>学期</span></div>
+      </div>
+    </section>
+    <div class="login-box">
+      <h1>学生成绩预警系统</h1>
+      <p class="sub">可视化子系统 · 基于机器学习</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      <form method="post">
+        <div class="field">
+          <label>账号</label>
+          <input type="text" name="username" placeholder="学号或账号" required autofocus>
+        </div>
+        <div class="field">
+          <label>密码</label>
+          <input type="password" name="password" placeholder="登录密码" required>
+        </div>
+        <button class="btn" type="submit">登 录</button>
+      </form>
+      <div class="login-tip">
+        管理员：学号 202414730127，可查看全部五个页面<br>
+        访客：123456，只看四个汇总页，学生对比不对访客开放
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

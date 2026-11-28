@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1d30">
+  <title>登录 · 学生成绩预警系统</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261117-2">
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-stage">
+    <section class="login-copy">
+      <div>
+        <div class="login-eyebrow">ACADEMIC RISK INTELLIGENCE</div>
+        <h2>让每一次预警<br>都更早一步</h2>
+        <p class="lead">
+          把成绩、出勤、作业与在线学习行为放在同一张风险视图里，
+          让辅导员先看到最需要帮助的学生，再决定怎么帮。
+        </p>
+      </div>
+      <div class="login-metrics">
+        <div><strong>607</strong><span>学生</span></div>
+        <div><strong>3,642</strong><span>课程记录</span></div>
+        <div><strong>91</strong><span>预警学生</span></div>
+      </div>
+    </section>
+    <div class="login-box">
+      <h1>学生成绩预警系统</h1>
+      <p class="sub">基于机器学习的学业风险分析与管理</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      <form method="post">
+        <div class="field">
+          <label>学号 / 账号</label>
+          <input type="text" name="username" placeholder="输入你的学号" required autofocus>
+        </div>
+        <div class="field">
+          <label>密码</label>
+          <input type="password" name="password" placeholder="统一登录密码" required>
+        </div>
+        <button class="btn" type="submit">登 录</button>
+      </form>
+      <div class="login-tip">
+        管理员：学号 202414730125，可查看全部数据<br>
+        学生：本人学号，登录后只能看自己的档案<br>
+        两类账号使用同一个登录密码
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

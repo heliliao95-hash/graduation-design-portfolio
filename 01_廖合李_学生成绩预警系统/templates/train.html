@@ -1,0 +1,125 @@
+﻿{% extends "base.html" %}
+{% block title %}模型训练 · 学生成绩预警系统{% endblock %}
+{% block heading %}模型训练与评估{% endblock %}
+{% block content %}
+
+{% if not metrics %}
+<div class="card">
+  <div class="empty">
+    尚未训练模型。请先运行 <code>python ml/train_model.py</code>，或点击下方按钮。
+  </div>
+  <form method="post" style="text-align:center">
+    <button class="btn" type="submit">开始训练</button>
+  </form>
+</div>
+{% else %}
+
+<div class="grid grid-4" style="margin-bottom:18px">
+  <div class="stat">
+    <div class="label">训练样本</div>
+    <div class="value">{{ metrics.dataset.records }}</div>
+    <div class="hint">{{ metrics.dataset.students }} 名学生 × {{ metrics.dataset.courses }} 门课程</div>
+  </div>
+  <div class="stat">
+    <div class="label">不及格率</div>
+    <div class="value">{{ metrics.dataset.fail_rate | pct }}</div>
+    <div class="hint">正负样本不平衡，采用容量阈值而非类别加权</div>
+  </div>
+  <div class="stat">
+    <div class="label">选定模型</div>
+    <div class="value" style="font-size:20px">{{ metrics.best_name }}</div>
+    <div class="hint">5 次分组划分均值 AUC 接近最优，选更简洁者</div>
+  </div>
+  <div class="stat ok">
+    <div class="label">学生级聚合 AUC</div>
+    <div class="value">{{ '%.4f' | format(metrics.student_level.auc) }}</div>
+    <div class="hint">由课程级概率聚合而来</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>算法对比 <span class="sub">{{ metrics.split.method }}，{{ metrics.split.train_records }} 训练 / {{ metrics.split.test_records }} 测试</span></h3>
+  <table class="data">
+    <thead>
+      <tr>
+        <th>算法</th><th class="num">AUC</th>
+        <th class="num">5 次划分均值</th>
+        <th class="num">准确率</th>
+        <th class="num">精确率</th><th class="num">召回率</th><th class="num">F1</th>
+        <th>混淆矩阵（TN, FP / FN, TP）</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in metrics.algorithms %}
+      <tr>
+        <td>
+          {{ a.name }}
+          {% if a.key == metrics.best %}<span class="badge badge-low" style="margin-left:6px">选定</span>{% endif %}
+        </td>
+        <td class="num"><strong>{{ '%.4f' | format(a.auc) }}</strong></td>
+        <td class="num">{{ '%.4f' | format(a.cv_mean) }} ± {{ '%.4f' | format(a.cv_std) }}</td>
+        <td class="num">{{ '%.4f' | format(a.accuracy) }}</td>
+        <td class="num">{{ '%.4f' | format(a.precision) }}</td>
+        <td class="num">{{ '%.4f' | format(a.recall) }}</td>
+        <td class="num">{{ '%.4f' | format(a.f1) }}</td>
+        <td class="mono" style="font-size:12px">
+          [{{ a.confusion[0][0] }}, {{ a.confusion[0][1] }} / {{ a.confusion[1][0] }}, {{ a.confusion[1][1] }}]
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p style="color:#6b7280;font-size:12.5px;margin:12px 0 0">
+    说明：单次划分的 AUC 波动较大，因此以"5 次不同分组划分的平均 AUC"作为选型依据，
+    差距在 0.03 以内时优先选择更简洁的模型；精确率/召回率取自"容量匹配"工作点
+    ——按真实不及格率确定判正比例，更贴近"给定可跟踪人数，排在前面的人准不准"的实际用法。
+  </p>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>ROC 曲线</h3>
+    {% if roc %}{{ roc | safe }}{% endif %}
+  </div>
+  <div class="card">
+    <h3>特征重要性 <span class="sub">逻辑回归系数绝对值</span></h3>
+    {% if feat %}{{ feat | safe }}{% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h3>特征系数明细</h3>
+  <table class="data">
+    <thead>
+      <tr><th>特征</th><th class="num">LR 系数</th><th class="num">随机森林重要性</th><th>方向</th></tr>
+    </thead>
+    <tbody>
+      {% for f in metrics.feature_importance %}
+      <tr>
+        <td>{{ f.name }}</td>
+        <td class="num">{{ '%+.4f' | format(f.coef) }}</td>
+        <td class="num">{{ '%.4f' | format(f.rf) }}</td>
+        <td>
+          {% if f.coef > 0 %}<span class="badge badge-high">提高风险</span>
+          {% elif f.coef < 0 %}<span class="badge badge-ok">降低风险</span>
+          {% else %}<span class="badge badge-gray">无影响</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h3>重新训练</h3>
+  <p style="color:#6b7280;font-size:12.5px;margin:0 0 12px">
+    训练使用当前数据库中的全部课程记录，耗时约 30 秒。训练完成后会自动重算
+    所有学生的风险概率并同步预警名单（已处理的预警保留处理记录）。
+    最近训练时间：{{ metrics.trained_at }}
+  </p>
+  <form method="post" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='训练中…'">
+    <button class="btn" type="submit">重新训练模型</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

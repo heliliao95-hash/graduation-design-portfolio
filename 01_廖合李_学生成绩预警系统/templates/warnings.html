@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}预警管理 · 学生成绩预警系统{% endblock %}
+{% block heading %}预警管理{% endblock %}
+{% block content %}
+<div class="warnings-page">
+
+<div class="card">
+  <p class="warn-desc">按风险概率从高到低排序。处理完一条，在右侧填写备注并点“标记已处理”。</p>
+
+  <form class="filters" method="get">
+    <div class="field">
+      <label>处理状态</label>
+      <select name="status">
+        <option value="">全部状态</option>
+        <option value="待处理" {{ 'selected' if status == '待处理' }}>待处理</option>
+        <option value="已处理" {{ 'selected' if status == '已处理' }}>已处理</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>风险等级</label>
+      <select name="level">
+        <option value="">全部等级</option>
+        <option value="高风险" {{ 'selected' if level == '高风险' }}>高风险</option>
+        <option value="中风险" {{ 'selected' if level == '中风险' }}>中风险</option>
+      </select>
+    </div>
+    <button class="btn" type="submit">筛选</button>
+    <a class="btn btn-ghost btn-export" href="{{ url_for('export_warnings', status=status, level=level) }}">导出{{ '当前结果' if status or level else '全部名单' }}</a>
+    {% if status or level %}
+    <a class="filter-reset" href="{{ url_for('warnings') }}">× 清除筛选</a>
+    {% endif %}
+  </form>
+
+  <div class="warn-summary">
+    <div class="warn-kpi all"><span>全部预警</span><strong>{{ counts['全部'] }}</strong></div>
+    <div class="warn-kpi pending"><span>待处理</span><strong>{{ counts['待处理'] }}</strong></div>
+    <div class="warn-kpi done"><span>已处理</span><strong>{{ counts['已处理'] }}</strong></div>
+    <div class="warn-result">
+      {% if status or level %}筛选后{% else %}共{% endif %} <strong>{{ total }}</strong> 条 · 第 {{ page }} / {{ pages }} 页
+      {% if page > 1 %}<a href="{{ url_for('warnings', status=status, level=level, page=page-1) }}">← 上一页</a>{% endif %}
+      {% if page < pages %}<a href="{{ url_for('warnings', status=status, level=level, page=page+1) }}">下一页 →</a>{% endif %}
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data warnings-table">
+      <colgroup>
+        <col class="w-student"><col class="w-risk"><col class="w-course">
+        <col class="w-factor"><col class="w-status"><col class="w-action">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>学生</th><th>风险</th><th>风险课程</th>
+          <th>主要因素</th><th>状态 / 时间</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% set row_cls = {'高风险': 'high', '中风险': 'mid', '低风险': 'low', '正常': 'ok'} %}
+        {% for r in rows %}
+        <tr class="risk-row risk-row-{{ row_cls.get(r.risk_level, 'ok') }}">
+          <td>
+            <div class="student-name">{{ r.name }}</div>
+            <div class="student-meta mono">{{ r.student_id }}</div>
+            <div class="student-meta">{{ r.class_name }}</div>
+          </td>
+          <td>
+            <span class="badge {{ LEVEL_BADGE.get(r.risk_level, 'badge-gray') }}">{{ r.risk_level }}</span>
+            <div class="risk-prob {{ 'high' if r.risk_level == '高风险' else 'mid' if r.risk_level == '中风险' }}">{{ r.risk_prob | pct }}</div>
+          </td>
+          <td>
+            {% set courses = (r.risk_courses or '').split('、') %}
+            {% if courses and courses[0] %}
+              {% for c in courses if c.strip() %}<span class="course-chip">{{ c }}</span>{% endfor %}
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td>
+            {% set factors = (r.main_factors or '').split('；') %}
+            {% if factors and factors[0] %}
+              <ul class="factor-list compact">
+                {% for f in factors if f.strip() %}<li>{{ f }}</li>{% endfor %}
+              </ul>
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td>
+            {% if r.status == '已处理' %}
+              <span class="badge badge-ok">已处理</span>
+            {% else %}
+              <span class="badge badge-gray">待处理</span>
+            {% endif %}
+            {% set t = r.handled_at if r.status == '已处理' and r.handled_at else r.created_at %}
+            <div class="warn-time">
+              <div class="time-date">{{ (t or '')[:10] }}</div>
+              <div class="time-sub">{{ (t or '')[11:16] }} · {{ '处理' if r.status == '已处理' else '生成' }}</div>
+            </div>
+          </td>
+          <td>
+            {% if r.status != '已处理' %}
+            <form class="handle-form" method="post" action="{{ url_for('handle_warning', wid=r.id) }}">
+              <input type="text" name="note" placeholder="备注（可选）" aria-label="处理备注">
+              <button class="btn btn-sm btn-handle" type="submit">标记已处理</button>
+            </form>
+            {% else %}
+            <div class="handled-box">
+              <span>{{ r.handled_at or '已处理' }}</span>
+              {% if r.note %}<em>{{ r.note }}</em>{% endif %}
+            </div>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6"><div class="empty">没有符合条件的预警记录</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pages > 1 %}
+  <div class="pagination">
+    <span>第 {{ page }} / {{ pages }} 页</span>
+    {% if page > 1 %}
+    <a href="{{ url_for('warnings', status=status, level=level, page=page-1) }}">上一页</a>
+    {% endif %}
+    {% if page < pages %}
+    <a href="{{ url_for('warnings', status=status, level=level, page=page+1) }}">下一页</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block heading %}学生对比{% endblock %}
+{% block sub %}任选两名学生，选好后点“对比”，把六门课的成绩和行为指标放在一起比{% endblock %}
+
+{% block filters %}
+<form class="filters" method="get">
+  <label class="pick-a">学生 A</label>
+  <select class="pick-a" name="a">
+    {% for s in students %}
+    <option value="{{ s.student_id }}" {{ 'selected' if s.student_id == a_id }}>
+      {{ s.student_id }} {{ s['name'] }} · {{ s.class_name }}
+    </option>
+    {% endfor %}
+  </select>
+  <label class="pick-b">学生 B</label>
+  <select class="pick-b" name="b">
+    {% for s in students %}
+    <option value="{{ s.student_id }}" {{ 'selected' if s.student_id == b_id }}>
+      {{ s.student_id }} {{ s['name'] }} · {{ s.class_name }}
+    </option>
+    {% endfor %}
+  </select>
+  <button type="submit">对比</button>
+</form>
+{% endblock %}
+
+{% block content %}
+{% if a and b %}
+<div class="grid g2">
+  <div class="card">
+    <h3>六门课程成绩雷达图</h3>
+    <div class="desc">外圈代表 100 分，形状越饱满说明各科越均衡</div>
+    {{ radar | safe }}
+  </div>
+  <div class="card">
+    <h3>学习行为对比</h3>
+    <div class="desc">在线时长按 1/10 折算，与出勤、作业放在同一根轴上</div>
+    {{ bar | safe }}
+  </div>
+</div>
+
+<div class="grid g2" style="margin-top:16px">
+  <div class="card">
+    <h3>学生 A 概况</h3>
+    <table>
+      {% for k, v in a.items() %}<tr><th style="width:38%">{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="card">
+    <h3>学生 B 概况</h3>
+    <table>
+      {% for k, v in b.items() %}<tr><th style="width:38%">{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <h3>逐门课程成绩对照</h3>
+  <div class="desc">差值为正表示学生 A 高于学生 B</div>
+  <table>
+    <thead>
+      <tr>
+        <th>课程</th>
+        {% for k in detail[0].keys() if k != '课程' %}<th class="num">{{ k }}</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in detail %}
+      <tr>
+        <td>{{ r['课程'] }}</td>
+        {% for k, v in r.items() if k != '课程' %}<td class="num">{{ v }}</td>{% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card">没有找到这两名学生，请重新选择。</div>
+{% endif %}
+{% endblock %}

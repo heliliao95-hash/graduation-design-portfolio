@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}数据导入 · 学生成绩预警系统{% endblock %}
+{% block heading %}数据导入{% endblock %}
+{% block content %}
+
+<div class="card">
+  <h3>上传课程成绩与行为数据</h3>
+  <p style="color:#6b7280;font-size:12.5px;margin:0 0 14px">
+    支持 CSV（UTF-8 编码）。列名需与采集清洗环节的建模宽表一致，
+    至少包含 student_id、course_id、course_name；其余列缺失时按规则补齐。
+    同一"学号 + 课程号"的重复记录会被覆盖更新。
+  </p>
+  <form method="post" enctype="multipart/form-data" class="filters">
+    <div class="field">
+      <label>选择文件</label>
+      <input type="file" name="file" accept=".csv" required>
+    </div>
+    <button class="btn" type="submit">上传并导入</button>
+    <a class="btn btn-ghost" href="{{ url_for('download_template') }}">下载模板</a>
+  </form>
+</div>
+
+{% if report %}
+<div class="card">
+  <h3>导入结果</h3>
+  <div class="info-grid" style="margin-bottom:14px">
+    <div class="item"><div class="k">读入行数</div><div class="v">{{ report.raw }}</div></div>
+    <div class="item"><div class="k">有效行数</div><div class="v">{{ report.kept }}</div></div>
+    <div class="item"><div class="k">入库前记录</div><div class="v">{{ report.before }}</div></div>
+    <div class="item"><div class="k">入库后记录</div><div class="v">{{ report.after }}</div></div>
+  </div>
+
+  <h3 style="margin-top:8px">清洗处理记录</h3>
+  <ul class="factor-list">
+    {% for s in report.steps %}<li>{{ s }}</li>{% endfor %}
+  </ul>
+
+  {% if preview is not none %}
+  <h3 style="margin-top:18px">预览（前 10 行）</h3>
+  <div style="overflow-x:auto">
+    <table class="data">
+      <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in preview.itertuples(index=False) %}
+        <tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <p style="color:#6b7280;font-size:12.5px;margin:14px 0 0">
+    导入后已自动重算全部学生的风险概率，当前预警 {{ report.warned }} 人。
+    <a href="{{ url_for('warnings') }}">查看预警名单 →</a>
+  </p>
+</div>
+{% endif %}
+{% endblock %}

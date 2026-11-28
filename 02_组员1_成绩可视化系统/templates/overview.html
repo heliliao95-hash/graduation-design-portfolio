@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block heading %}可视化总览{% endblock %}
+{% block sub %}一屏看清 {{ subtitle }} 的成绩水平与预警规模 · 共 {{ kpi['学生人数'] }} 名学生{% endblock %}
+
+{% block content %}
+{% set compare_href = '/compare' if user and user.role == '管理员' else '/' %}
+{% set kpi_meta = {
+  '学生人数': ('k-students', compare_href, '查看学生对比'),
+  '课程记录': ('k-records', '/scores', '查看成绩分布'),
+  '不及格人次': ('k-fail', '/scores', '查看不及格记录'),
+  '不及格率': ('k-rate', '/scores', '查看成绩分布'),
+  '预警学生': ('k-warn', '/risk', '查看风险构成')
+} %}
+<div class="kpis">
+  {% for k, v in kpi.items() %}
+  {% set meta = kpi_meta[k] %}
+  <a class="kpi kpi-link {{ meta[0] }}" href="{{ meta[1] }}" title="{{ meta[2] }}">
+    <div class="label">{{ k }}</div>
+    <div class="value">{{ v }}</div>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h3>总评成绩分布</h3>
+    <div class="desc">按 16 个区间统计人次，红色虚线是 60 分及格线</div>
+    {{ hist | safe }}
+  </div>
+  <div class="card">
+    <h3>六门课程成绩对比</h3>
+    <div class="desc">箱体为中间 50% 的学生，中线是中位数，散点为离群值</div>
+    {{ box | safe }}
+  </div>
+  <div class="card">
+    <h3>学生风险等级构成</h3>
+    <div class="desc">风险等级由分析子系统的预警模型按概率分档得出</div>
+    {{ donut | safe }}
+  </div>
+  <div class="card">
+    <h3>三个学期平均分变化</h3>
+    <div class="desc">用于观察整体成绩是走低还是回升</div>
+    {{ trend | safe }}
+  </div>
+</div>
+
+<div class="note">
+  读图提示：成绩分布左侧的尾巴（低于 60 分）就是预警要覆盖的人群；
+  箱线图里箱体越长，说明该课程学生之间的差距越大，教学上通常更难统一进度。
+</div>
+{% endblock %}

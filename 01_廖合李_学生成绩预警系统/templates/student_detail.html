@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{{ stu.name }} · 学生画像{% endblock %}
+{% block heading %}学生画像{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="detail-head">
+    <div class="gauge">{{ gauge | safe }}</div>
+    <div style="flex:1">
+      <h3 style="margin:0 0 10px;font-size:17px">
+        {{ stu.name }}
+        <span class="badge {{ LEVEL_BADGE.get(stu.risk_level, 'badge-gray') }}" style="margin-left:8px">{{ stu.risk_level }}</span>
+      </h3>
+      <div class="info-grid">
+        <div class="item"><div class="k">学号</div><div class="v mono">{{ stu.student_id }}</div></div>
+        <div class="item"><div class="k">班级</div><div class="v">{{ stu.class_name }}</div></div>
+        <div class="item"><div class="k">性别</div><div class="v">{{ stu.gender }}</div></div>
+        <div class="item"><div class="k">课程数</div><div class="v">{{ stu.course_count }}</div></div>
+        <div class="item"><div class="k">平均分</div><div class="v">{{ '%.1f' | format(stu.avg_score) }}</div></div>
+        <div class="item"><div class="k">最低分</div><div class="v">{{ '%.1f' | format(stu.min_score) }}</div></div>
+        <div class="item"><div class="k">已挂科</div><div class="v">{{ stu.fail_count }} 门</div></div>
+        <div class="item"><div class="k">预计挂科</div><div class="v">{{ '%.2f' | format(stu.expect_fail or 0) }} 门</div></div>
+      </div>
+      {% if stu.credit2 is not none %}
+      <div class="info-grid" style="margin-top:10px">
+        <div class="item"><div class="k">第二课堂学分</div><div class="v">{{ stu.credit2 | int }}</div></div>
+        <div class="item"><div class="k">参与时长</div><div class="v">{{ (stu.minutes or 0) | int }} 分钟</div></div>
+        <div class="item"><div class="k">思想成长</div><div class="v">{{ stu.think_credit | int }}</div></div>
+        <div class="item"><div class="k">志愿服务</div><div class="v">{{ stu.vol_credit | int }}</div></div>
+      </div>
+      {% endif %}
+      {% if stu.risk_courses %}
+      <p style="margin:12px 0 0;font-size:13px;color:#b91c1c">
+        需重点关注课程：{{ stu.risk_courses }}
+      </p>
+      {% endif %}
+      {% if warn %}
+      <p style="margin:6px 0 0;font-size:12.5px;color:#6b7280">
+        预警状态：{{ warn.status }}{% if warn.handled_at %}（{{ warn.handled_at }} 处理）{% endif %}
+      </p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>各课程挂科风险 <span class="sub">单位 %</span></h3>
+    {% if bar %}{{ bar | safe }}{% else %}<div class="empty">暂无课程记录</div>{% endif %}
+  </div>
+
+  <div class="card">
+    <h3>主要风险因素</h3>
+    {% if factors and factors[0] %}
+    <ul class="factor-list">
+      {% for f in factors %}{% if f %}<li>{{ f }}</li>{% endif %}{% endfor %}
+    </ul>
+    <p style="color:#6b7280;font-size:12px;margin:14px 0 0">
+      说明：因素按"与全体均值相比的标准化偏离"排序，反映该生在哪方面明显偏离常态，
+      属于规则化归因，不等同于模型的 SHAP 贡献值。
+    </p>
+    {% else %}
+    <div class="empty">各项指标均在正常范围</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h3>课程成绩明细</h3>
+  <table class="data">
+    <thead>
+      <tr>
+        <th>课程</th><th>学期</th><th class="num">学分</th>
+        <th class="num">平时</th><th class="num">期末</th><th class="num">总评</th>
+        <th class="num">出勤</th><th class="num">缺勤</th><th class="num">作业</th>
+        <th class="num">在线(分钟)</th><th class="num">挂科风险</th><th>等级</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in records %}
+      <tr>
+        <td>{{ r.course_name }}</td>
+        <td class="mono">{{ r.term }}</td>
+        <td class="num">{{ r.credit }}</td>
+        <td class="num">{{ '%.1f' | format(r.usual_score) if r.usual_score is not none }}</td>
+        <td class="num">{{ '%.1f' | format(r.final_score) if r.final_score is not none }}</td>
+        <td class="num"><strong>{{ '%.1f' | format(r.total_score) if r.total_score is not none }}</strong></td>
+        <td class="num">{{ r.attendance }}</td>
+        <td class="num">{{ r.absence }}</td>
+        <td class="num">{{ r.homework }}</td>
+        <td class="num">{{ '%.0f' | format(r.online_min) if r.online_min is not none }}</td>
+        <td class="num">{{ r.risk_prob | pct }}</td>
+        <td><span class="badge {{ LEVEL_BADGE.get(r.risk_level, 'badge-gray') }}">{{ r.risk_level }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div style="margin-top:-4px">
+  <a class="btn btn-ghost" href="{{ url_for('students') }}">← 返回学生列表</a>
+</div>
+{% endblock %}

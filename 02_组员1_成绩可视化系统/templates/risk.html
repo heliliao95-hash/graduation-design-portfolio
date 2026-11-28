@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block heading %}风险构成{% endblock %}
+{% block sub %}{{ subtitle }} · 共 {{ n_stu }} 名学生，其中 {{ n_warn }} 人进入预警名单{% endblock %}
+
+{% block filters %}
+<form class="filters" method="get">
+  <label>班级</label>
+  <select name="class" onchange="this.form.submit()">
+    <option value="">全部班级</option>
+    {% for c in classes %}
+    <option value="{{ c }}" {{ 'selected' if cls == c }}>{{ c }}</option>
+    {% endfor %}
+  </select>
+  <span class="filter-note">学期：全学期汇总，风险概率不按学期拆分</span>
+  {% if cls %}
+  <a class="reset" href="{{ request.path }}">清除筛选</a>
+  {% else %}
+  <span class="reset is-disabled" aria-disabled="true" title="选择班级后可清除">清除筛选</span>
+  {% endif %}
+</form>
+{% endblock %}
+
+{% block content %}
+<div class="grid g2">
+  <div class="card">
+    <h3>预警漏斗</h3>
+    <div class="desc">从全体学生逐级收敛到高风险人群；关注名单含低风险，预警名单为中风险及以上</div>
+    {{ funnel | safe }}
+  </div>
+  <div class="card">
+    <h3>风险分层口径</h3>
+    <div class="desc">预警名单是模型二分类正样本；关注名单多含低风险</div>
+    <table class="mini">
+      <thead>
+        <tr><th>层级</th><th class="num">人数</th><th class="num">占比</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>关注名单（高+中+低）</td><td class="num">{{ n_watch }}</td><td class="num">{{ pct_watch }}</td></tr>
+        <tr><td>预警名单（高+中）</td><td class="num">{{ n_warn }}</td><td class="num">{{ pct_warn }}</td></tr>
+        <tr><td>高风险</td><td class="num">{{ n_high }}</td><td class="num">{{ pct_high }}</td></tr>
+        <tr><td>正常</td><td class="num">{{ n_normal }}</td><td class="num">{{ pct_normal }}</td></tr>
+      </tbody>
+    </table>
+    <div class="desc" style="margin:10px 0 0">低风险 {{ n_low }} 人只进入关注名单，不计入预警名单。</div>
+    <div class="desc" style="margin:6px 0 0">关注名单用于排查，预警名单用于重点干预；两者不是互斥层级。</div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <h3>各班风险等级构成</h3>
+  <div class="desc">堆叠高度是班级总人数，色块高度反映该班的风险分布；本图始终展示全部班级，便于横向比较</div>
+  {{ stack | safe }}
+</div>
+
+<div class="grid g2" style="margin-top:16px">
+  <div class="card">
+    <h3>风险概率排序曲线</h3>
+    <div class="desc">横轴是按概率从高到低排的学生，纵轴是累计覆盖到的真实预警学生比例</div>
+    {{ curve | safe }}
+  </div>
+  <div class="card">
+    <h3>风险概率分布</h3>
+    <div class="desc">大部分学生集中在低概率区间，高概率样本在右端单独可见，可与下方明细表对照</div>
+    {{ hist | safe }}
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <h3>风险最高的 12 名学生</h3>
+  <div class="desc">"预计挂科"是各门课风险概率之和，可用于排优先级</div>
+  <table>
+    <thead>
+      <tr><th>学号</th><th>姓名</th><th>班级</th><th>等级</th>
+        <th class="num">风险概率</th><th class="num">预计挂科</th>
+        <th class="num">实际挂科</th><th class="num">平均分</th></tr>
+    </thead>
+    <tbody>
+      {% for r in top_rows %}
+      {% set lv = r['等级'] %}
+      <tr class="risk-row {{ 'row-h' if lv == '高风险' else 'row-m' if lv == '中风险' else 'row-l' if lv == '低风险' else 'row-n' }}">
+        <td class="mono">{{ r['学号'] }}</td>
+        <td>{{ r['姓名'] }}</td>
+        <td>{{ r['班级'] }}</td>
+        <td>
+          {% set lv = r['等级'] %}
+          <span class="badge {{ 'b-h' if lv == '高风险' else 'b-m' if lv == '中风险' else 'b-l' if lv == '低风险' else 'b-n' }}">{{ lv }}</span>
+        </td>
+        <td class="num">{{ r['风险概率'] }}</td>
+        <td class="num">{{ r['预计挂科'] }}</td>
+        <td class="num">{{ r['实际挂科'] }}</td>
+        <td class="num">{{ r['平均分'] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
